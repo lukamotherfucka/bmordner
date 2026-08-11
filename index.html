@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BM-Ordner</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="theme-color" content="#2F8F87">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root{
+    --paper:#F7F4EC;
+    --paper-deep:#EFEAD9;
+    --line:#DED6C0;
+    --ink:#232620;
+    --ink-soft:#63665D;
+    --card:#FFFDF7;
+
+    --natur:#4C7A5E;
+    --englisch:#3B6EA5;
+    --mathe:#6B4E9C;
+    --franz:#B5495B;
+    --deutsch:#B98A2E;
+    --kunst:#2F8F87;
+    --allg:#6B7280;
+
+    --accent: var(--kunst);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Source Serif 4', serif;
+    min-height:100vh;
+  }
+
+  .app{display:flex; min-height:100vh; max-width:1180px; margin:0 auto;}
+
+  .cover{
+    padding:22px 28px 6px;
+    border-bottom:1px solid var(--line);
+    display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+  }
+  .cover h1{font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:22px; letter-spacing:-0.01em; margin:0;}
+  .cover p{font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--ink-soft); margin:4px 0 0;}
+  .settings-btn{
+    border:1px solid var(--line); background:var(--paper-deep); border-radius:5px;
+    padding:7px 11px; font-family:'IBM Plex Mono', monospace; font-size:11.5px; cursor:pointer;
+  }
+  .settings-btn:hover{background:var(--card);}
+
+  .body-wrap{display:flex; width:100%; flex:1;}
+
+  .tabs{display:flex; flex-direction:column; padding:20px 0 20px 14px; gap:8px; min-width:168px;}
+  .tab{
+    position:relative; border:none; background:var(--paper-deep); color:var(--ink);
+    font-family:'Space Grotesk', sans-serif; font-weight:600; font-size:13px; text-align:left;
+    padding:12px 14px 12px 16px; cursor:pointer;
+    clip-path: polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%);
+    border-left:5px solid var(--tab-color, var(--allg));
+    transition:transform .15s ease, background .15s ease; opacity:.72;
+  }
+  .tab:hover{opacity:1; transform:translateX(2px);}
+  .tab.active{background:var(--card); opacity:1; transform:translateX(6px); box-shadow:0 2px 8px rgba(0,0,0,0.06);}
+  .tab .count{display:block; font-family:'IBM Plex Mono', monospace; font-weight:400; font-size:10px; color:var(--ink-soft); margin-top:2px;}
+
+  .page{
+    flex:1; background:var(--card); margin:20px 20px 20px 0; border-radius:2px;
+    border:1px solid var(--line); padding:26px 30px; min-width:0;
+  }
+  .page-head{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    border-bottom:2px solid var(--accent); padding-bottom:10px; margin-bottom:16px; flex-wrap:wrap;
+  }
+  .page-head h2{font-family:'Space Grotesk', sans-serif; font-size:19px; margin:0; color:var(--accent);}
+  .head-actions{display:flex; gap:8px; flex-wrap:wrap;}
+
+  button{
+    font-family:'Space Grotesk', sans-serif; font-size:12.5px; font-weight:600; border-radius:5px;
+    border:1px solid var(--line); background:var(--paper); color:var(--ink); padding:8px 12px; cursor:pointer;
+    transition:background .12s ease, border-color .12s ease;
+  }
+  button:hover{background:var(--paper-deep);}
+  button.primary{background:var(--accent); border-color:var(--accent); color:#fff;}
+  button.primary:hover{filter:brightness(1.06);}
+  button.ghost{background:transparent;}
+  button.danger{color:#8a2f38; border-color:#e2c3c7;}
+  button:disabled{opacity:.5; cursor:default;}
+  button:focus-visible, input:focus-visible, textarea:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+
+  input[type=file]{display:none;}
+
+  .note-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(210px,1fr)); gap:12px;}
+  .note-card{
+    border:1px solid var(--line); border-left:4px solid var(--accent); background:var(--paper);
+    border-radius:4px; padding:12px 14px; cursor:pointer; text-align:left;
+  }
+  .note-card h3{font-family:'Space Grotesk', sans-serif; font-size:14px; margin:0 0 6px;}
+  .note-card p{font-size:13px; color:var(--ink-soft); margin:0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;}
+  .note-card time{display:block; margin-top:8px; font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--ink-soft);}
+  .empty{color:var(--ink-soft); font-family:'IBM Plex Mono', monospace; font-size:13px; padding:24px 4px;}
+
+  .editor{display:flex; flex-direction:column; gap:10px;}
+  .editor input[type=text]{
+    font-family:'Space Grotesk', sans-serif; font-weight:600; font-size:16px; border:none;
+    border-bottom:1px solid var(--line); padding:6px 2px; background:transparent;
+  }
+  .editor textarea{
+    font-family:'Source Serif 4', serif; font-size:15px; line-height:1.55; min-height:260px;
+    border:1px solid var(--line); border-radius:4px; padding:12px; resize:vertical; background:var(--paper);
+  }
+  .editor-actions{display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;}
+  .ai-box{
+    border:1px dashed var(--accent); border-radius:5px; padding:12px; background:var(--paper);
+    font-size:14px; line-height:1.5; white-space:pre-wrap;
+  }
+  .ai-box h4{margin:0 0 8px; font-family:'IBM Plex Mono', monospace; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--accent);}
+  .ai-actions{margin-top:10px; display:flex; gap:8px;}
+  .hint{font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--ink-soft); margin-top:4px;}
+
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(35,38,32,0.45); display:flex; align-items:center; justify-content:center;
+    padding:20px; z-index:50;
+  }
+  .modal{
+    background:var(--card); border-radius:6px; padding:22px; max-width:440px; width:100%;
+    border:1px solid var(--line);
+  }
+  .modal h3{font-family:'Space Grotesk', sans-serif; margin:0 0 10px; font-size:16px;}
+  .modal p{font-size:13.5px; color:var(--ink-soft); line-height:1.5; margin:0 0 12px;}
+  .modal input[type=password]{
+    width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:4px;
+    font-family:'IBM Plex Mono', monospace; font-size:13px; margin-bottom:12px;
+  }
+  .modal-actions{display:flex; justify-content:flex-end; gap:8px;}
+
+  @media (max-width: 720px){
+    .body-wrap{flex-direction:column;}
+    .tabs{flex-direction:row; overflow-x:auto; padding:12px 14px; min-width:0;}
+    .tab{clip-path:none; border-left:none; border-bottom:3px solid var(--tab-color, var(--allg)); white-space:nowrap;}
+    .tab.active{transform:none;}
+    .page{margin:0 14px 14px;}
+    .cover{flex-direction:column; gap:8px;}
+  }
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important;} }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div style="flex:1; display:flex; flex-direction:column;">
+    <div class="cover">
+      <div>
+        <h1>BM-Ordner</h1>
+        <p>Deine Sammlung fürs BM-Jahr — lokal auf diesem Gerät gespeichert</p>
+      </div>
+      <button class="settings-btn" id="settingsBtn">⚙ API-Schlüssel</button>
+    </div>
+    <div class="body-wrap">
+      <div class="tabs" id="tabs"></div>
+      <div class="page" id="page"></div>
+    </div>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+
+<script>
+const SUBJECTS = [
+  {id:'natur',     label:'Natur & Technik',    css:'--natur'},
+  {id:'englisch',  label:'Englisch',           css:'--englisch'},
+  {id:'mathe',     label:'Mathematik',         css:'--mathe'},
+  {id:'franz',     label:'Französisch',        css:'--franz'},
+  {id:'deutsch',   label:'Deutsch',            css:'--deutsch'},
+  {id:'kunst',     label:'Kunst & Gestaltung', css:'--kunst'},
+  {id:'allgemein', label:'Allgemein',          css:'--allg'},
+];
+
+let state = {};
+SUBJECTS.forEach(s => state[s.id] = []);
+let activeSubject = 'natur';
+let activeNoteId = null;
+let aiResult = null;
+let loading = false;
+
+const tabsEl = document.getElementById('tabs');
+const pageEl = document.getElementById('page');
+const modalRoot = document.getElementById('modalRoot');
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem('bm-notes');
+    if(raw){
+      const parsed = JSON.parse(raw);
+      SUBJECTS.forEach(s => state[s.id] = parsed[s.id] || []);
+    }
+  }catch(e){ /* start empty */ }
+  render();
+}
+function saveState(){
+  try{ localStorage.setItem('bm-notes', JSON.stringify(state)); }
+  catch(e){ alert('Speichern hat nicht geklappt.'); }
+}
+
+function getApiKey(){ return localStorage.getItem('bm-api-key') || ''; }
+function setApiKey(k){ localStorage.setItem('bm-api-key', k); }
+
+function fmtDate(iso){
+  const d = new Date(iso);
+  return d.toLocaleDateString('de-CH', {day:'2-digit', month:'2-digit', year:'numeric'}) + ' · ' +
+         d.toLocaleTimeString('de-CH', {hour:'2-digit', minute:'2-digit'});
+}
+function uid(){ return 'n' + Date.now() + Math.random().toString(16).slice(2,7); }
+function escapeHtml(str){ return (str||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+function renderTabs(){
+  tabsEl.innerHTML = '';
+  SUBJECTS.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'tab' + (s.id === activeSubject ? ' active' : '');
+    btn.style.setProperty('--tab-color', `var(${s.css})`);
+    btn.innerHTML = `${s.label}<span class="count">${state[s.id].length} Einträge</span>`;
+    btn.onclick = () => { activeSubject = s.id; activeNoteId = null; aiResult = null; render(); };
+    tabsEl.appendChild(btn);
+  });
+}
+
+function renderPage(){
+  const subject = SUBJECTS.find(s => s.id === activeSubject);
+  pageEl.style.setProperty('--accent', `var(${subject.css})`);
+  if(activeNoteId === null){ renderList(subject); }
+  else if(activeNoteId === 'new'){ renderEditor(subject, {id:null, title:'', content:'', updatedAt:null}); }
+  else {
+    const note = state[subject.id].find(n => n.id === activeNoteId);
+    if(note) renderEditor(subject, note);
+    else { activeNoteId = null; renderList(subject); }
+  }
+}
+
+function renderList(subject){
+  const notes = state[subject.id];
+  pageEl.innerHTML = `
+    <div class="page-head">
+      <h2>${subject.label}</h2>
+      <div class="head-actions">
+        <button class="ghost" id="importBtn">Datei importieren (.txt / .md)</button>
+        <button class="primary" id="newBtn">+ Neuer Eintrag</button>
+      </div>
+    </div>
+    <input type="file" id="fileInput" accept=".txt,.md">
+    <div id="listArea"></div>
+  `;
+  const listArea = document.getElementById('listArea');
+  if(notes.length === 0){
+    listArea.innerHTML = `<div class="empty">Noch nichts abgelegt in „${subject.label}". Leg deinen ersten Eintrag an, oder importiere eine Text-/Markdown-Datei.</div>`;
+  } else {
+    const grid = document.createElement('div');
+    grid.className = 'note-grid';
+    [...notes].sort((a,b)=> new Date(b.updatedAt) - new Date(a.updatedAt)).forEach(n => {
+      const card = document.createElement('div');
+      card.className = 'note-card';
+      card.innerHTML = `<h3>${escapeHtml(n.title || 'Ohne Titel')}</h3><p>${escapeHtml(n.content || '')}</p><time>${fmtDate(n.updatedAt)}</time>`;
+      card.onclick = () => { activeNoteId = n.id; aiResult = null; render(); };
+      grid.appendChild(card);
+    });
+    listArea.appendChild(grid);
+  }
+  document.getElementById('newBtn').onclick = () => { activeNoteId = 'new'; aiResult = null; render(); };
+  document.getElementById('importBtn').onclick = () => document.getElementById('fileInput').click();
+  document.getElementById('fileInput').onchange = (e) => {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      activeNoteId = 'new';
+      render();
+      document.getElementById('titleInput').value = file.name.replace(/\.(txt|md)$/i,'');
+      document.getElementById('contentInput').value = reader.result;
+    };
+    reader.readAsText(file);
+  };
+}
+
+function renderEditor(subject, note){
+  const isNew = note.id === null;
+  pageEl.innerHTML = `
+    <div class="page-head">
+      <h2>${subject.label}</h2>
+      <div class="head-actions"><button class="ghost" id="backBtn">← Zurück zur Übersicht</button></div>
+    </div>
+    <div class="editor">
+      <input type="text" id="titleInput" placeholder="Titel des Eintrags" value="${escapeHtml(note.title || '')}">
+      <textarea id="contentInput" placeholder="Notizen, Zusammenfassung, Übung, Text …">${escapeHtml(note.content || '')}</textarea>
+      <div class="editor-actions">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="summarizeBtn" ${loading ? 'disabled' : ''}>KI: Zusammenfassen</button>
+          <button id="optimizeBtn" ${loading ? 'disabled' : ''}>KI: Text optimieren</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          ${!isNew ? '<button class="danger" id="deleteBtn">Löschen</button>' : ''}
+          <button class="primary" id="saveBtn">Speichern</button>
+        </div>
+      </div>
+      ${loading ? '<div class="hint">KI arbeitet …</div>' : ''}
+      <div id="aiArea"></div>
+      ${note.updatedAt ? `<div class="hint">Zuletzt geändert: ${fmtDate(note.updatedAt)}</div>` : ''}
+    </div>
+  `;
+  if(aiResult){
+    document.getElementById('aiArea').innerHTML = `
+      <div class="ai-box">
+        <h4>${aiResult.mode === 'summary' ? 'Zusammenfassung' : 'Optimierter Text'}</h4>
+        <div>${escapeHtml(aiResult.text)}</div>
+        <div class="ai-actions">
+          ${aiResult.mode === 'optimize' ? '<button id="applyAiBtn">Übernehmen</button>' : ''}
+          <button class="ghost" id="dismissAiBtn">Schliessen</button>
+        </div>
+      </div>`;
+    if(aiResult.mode === 'optimize'){
+      document.getElementById('applyAiBtn').onclick = () => {
+        document.getElementById('contentInput').value = aiResult.text;
+        aiResult = null; renderAiAreaOnly();
+      };
+    }
+    document.getElementById('dismissAiBtn').onclick = () => { aiResult = null; renderAiAreaOnly(); };
+  }
+  document.getElementById('backBtn').onclick = () => { activeNoteId = null; aiResult = null; render(); };
+  document.getElementById('saveBtn').onclick = () => saveNote(subject, note);
+  if(!isNew) document.getElementById('deleteBtn').onclick = () => deleteNote(subject, note);
+  document.getElementById('summarizeBtn').onclick = () => runAi('summary');
+  document.getElementById('optimizeBtn').onclick = () => runAi('optimize');
+}
+
+function renderAiAreaOnly(){
+  const subject = SUBJECTS.find(s => s.id === activeSubject);
+  const note = activeNoteId === 'new'
+    ? {id:null, title:document.getElementById('titleInput').value, content:document.getElementById('contentInput').value, updatedAt:null}
+    : state[subject.id].find(n => n.id === activeNoteId);
+  renderEditor(subject, note);
+}
+
+function saveNote(subject, note){
+  const title = document.getElementById('titleInput').value.trim();
+  const content = document.getElementById('contentInput').value;
+  if(!title && !content){ alert('Bitte Titel oder Text eingeben.'); return; }
+  if(note.id === null){
+    const newNote = {id: uid(), title: title || 'Ohne Titel', content, updatedAt: new Date().toISOString()};
+    state[subject.id].push(newNote);
+    activeNoteId = newNote.id;
+  } else {
+    note.title = title || 'Ohne Titel';
+    note.content = content;
+    note.updatedAt = new Date().toISOString();
+  }
+  aiResult = null;
+  saveState();
+  render();
+}
+
+function deleteNote(subject, note){
+  if(!confirm('Diesen Eintrag wirklich löschen?')) return;
+  state[subject.id] = state[subject.id].filter(n => n.id !== note.id);
+  activeNoteId = null;
+  saveState();
+  render();
+}
+
+// --- Scoped AI: this app only ever sends one of these two fixed instructions.
+// There is no general chat access — the model is used purely as a summarize/optimize function.
+async function runAi(mode){
+  const apiKey = getApiKey();
+  if(!apiKey){ openSettingsModal('Für die KI-Funktionen brauchst du zuerst deinen eigenen API-Schlüssel.'); return; }
+  const content = document.getElementById('contentInput').value.trim();
+  if(!content){ alert('Erst etwas Text eingeben.'); return; }
+  loading = true;
+  renderAiAreaOnly();
+
+  const prompt = mode === 'summary'
+    ? `Fasse folgenden Text prägnant auf Deutsch zusammen, in maximal 5 Sätzen oder Stichpunkten. Gib nur die Zusammenfassung zurück, ohne Einleitung:\n\n${content}`
+    : `Überarbeite folgenden Text sprachlich: korrigiere Rechtschreibung und Grammatik, verbessere Klarheit und Stil, aber behalte Sinn und Inhalt vollständig bei. Gib nur den überarbeiteten Text zurück, ohne Kommentar:\n\n${content}`;
+
+  try{
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true"
+      },
+      body: JSON.stringify({
+        model: "claude-sonnet-5",
+        max_tokens: 1000,
+        messages: [{role:"user", content: prompt}]
+      })
+    });
+    if(!response.ok){
+      const errBody = await response.json().catch(()=>({}));
+      throw new Error(errBody?.error?.message || `Fehler ${response.status}`);
+    }
+    const data = await response.json();
+    const text = (data.content || []).map(b => b.text || '').join('\n').trim();
+    aiResult = {mode, text: text || 'Keine Antwort erhalten.'};
+  }catch(e){
+    aiResult = {mode, text: 'Die KI-Anfrage ist fehlgeschlagen: ' + e.message + '\n\nPrüfe, ob dein API-Schlüssel korrekt ist und noch Guthaben hat.'};
+  }
+  loading = false;
+  renderAiAreaOnly();
+}
+
+// --- Settings modal for the API key ---
+function openSettingsModal(message){
+  const current = getApiKey();
+  modalRoot.innerHTML = `
+    <div class="modal-backdrop" id="modalBackdrop">
+      <div class="modal">
+        <h3>API-Schlüssel für die KI-Funktionen</h3>
+        <p>${message || 'Dein Schlüssel wird nur lokal in diesem Browser gespeichert und nur für Zusammenfassen/Optimieren verwendet — nirgends sonst hin geschickt.'}
+        Du bekommst ihn auf <strong>console.anthropic.com</strong> unter "API Keys". Nutzung wird dort nach Verbrauch abgerechnet.</p>
+        <input type="password" id="apiKeyInput" placeholder="sk-ant-..." value="${current}">
+        <div class="modal-actions">
+          <button class="ghost" id="cancelModal">Abbrechen</button>
+          <button class="primary" id="saveModal">Speichern</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('cancelModal').onclick = closeModal;
+  document.getElementById('modalBackdrop').onclick = (e) => { if(e.target.id === 'modalBackdrop') closeModal(); };
+  document.getElementById('saveModal').onclick = () => {
+    setApiKey(document.getElementById('apiKeyInput').value.trim());
+    closeModal();
+  };
+}
+function closeModal(){ modalRoot.innerHTML = ''; }
+document.getElementById('settingsBtn').onclick = () => openSettingsModal();
+
+function render(){ renderTabs(); renderPage(); }
+loadState();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
